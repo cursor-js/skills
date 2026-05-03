@@ -8,16 +8,18 @@ Skills follow the [Agent Skills](https://agentskills.io/) format.
 
 ### cursor-js
 
-Complete guidelines and API references for the `cursor.js` library. Helps AI agents write realistic, human-like virtual cursor simulations for end-to-end testing, frontend automation, and interactive tutorials.
+Complete guidelines and API references for the `cursor.js` library. Helps AI agents write realistic, human-like virtual cursor simulations for automated product tours, onboarding flows, and interactive tutorials.
 
 **Use when:**
-- Writing end-to-end tests or frontend automation scripts
+
+- Building interactive product tours for SaaS onboarding
 - Simulating realistic, human-like DOM interactions
 - Using `@cursor.js/core` or `@cursor.js/pro` APIs
 - Creating interactive UI tutorials
 - Extending `cursor.js` with custom plugins
 
 **Topics covered:**
+
 - Core API Actions (`hover`, `click`, `type`, `move`, `waitForEvent`)
 - Flow Control (`do`, `if`, `until`, `wait`, `pause`)
 - Core Plugins (`IndicatorPlugin`, `RipplePlugin`, `SayPlugin`, `SpeechPlugin`, `ThemePlugin`, etc.)
@@ -36,19 +38,23 @@ npx skills add cursor-js/skills
 Skills are automatically available once installed. The agent will use them when relevant tasks are detected.
 
 **Examples:**
+
 ```
-Help me write an E2E test using cursor.js
+Create an interactive onboarding tour that guides the user to the 'Settings' page, hovers over the 'API Keys' tab, and clicks 'Generate New Key'
 ```
+
 ```
-Simulate a human-like typing effect into a React input using cursor.js
+Simulate a human-like user filling out the SaaS signup form and typing their email
 ```
+
 ```
-Add a Framer-like trail effect to my cursor
+Add a Framer-like trail effect and a voiceover explanation as the cursor points out new dashboard features
 ```
 
 ## Skill Structure
 
 Each skill contains:
+
 - `SKILL.md` - Instructions for the agent
 - `scripts/` - Helper scripts for automation (optional)
 - `references/` - Supporting documentation (optional)
