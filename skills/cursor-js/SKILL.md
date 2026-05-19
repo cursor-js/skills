@@ -5,128 +5,449 @@ description: Use when the user wants to simulate realistic user interactions, wr
 
 # `cursor.js` Skill
 
-`cursor.js` is a library that provides a realistic, human-like virtual cursor for simulating interactions in the DOM without relying on external browser drivers (like Playwright or Cypress). It is framework-agnostic and relies entirely on vanilla JS and native DOM events.
+`cursor.js` is a framework-agnostic browser automation library for human-like cursor movement, DOM interactions, guided demos, and interaction overlays. It works with native DOM APIs instead of external browser drivers, so it fits product demos, onboarding flows, lightweight automation, and visual interaction scripts.
 
-This monorepo handles two main packages:
-- `@cursor.js/core`: The main library, cursor instance, and core plugins.
-- `@cursor.js/pro`: Advanced plugins (Trail, GeminiTTS).
+This monorepo currently exposes:
 
-## Initialization & Core API (`@cursor.js/core`)
+- `@cursor.js/core`: The free package with the `Cursor` runtime, queue/flow-control API, event system, and built-in plugins.
+- `@cursor.js/pro`: The paid package with premium visual, narration, handoff, and floating-positioning plugins.
 
-Instantiate the `Cursor` class. It has a fully promise-based, chainable API utilizing an internal queue.
+## Install `@cursor.js/core`
 
-```typescript
-import { Cursor } from '@cursor.js/core';
-
-const cursor = new Cursor({
-  humanize: true, // Use Bezier curves for human-like movement
-  speed: 0.5,
-  size: 1
-});
-
-await cursor
-  .hover('#submit-btn')
-  .wait(500)
-  .click('#submit-btn')
-  .type('.search-input', 'Hello World', { delay: 50 });
+```bash
+pnpm add @cursor.js/core
 ```
 
-### Action Methods
+You can also use:
 
-- `hover(selector: string | Element)`: Moves the virtual cursor to the element and triggers `mouseenter`/hover states. Scrolls into view if needed.
-- `click(selector: string | Element)`: Moves to the element, hovers, and triggers native `mousedown`, `mouseup`, and `click`.
-- `type(selector: string | Element, text: string, options?: { delay?: number })`: Types text character by character into an input field or textarea.
-- `move(x: number, y: number)` or `move(selector: string | Element)`: Moves the cursor to specific coordinates or an element's center without triggering full hover logic.
-- `wait(ms: number)`: Pauses the execution sequence for the specified duration.
-- `waitForEvent(selector: string | Element, eventName: string)`: Pauses sequence until the specific event occurs on the element.
-- `say(text: string, options?: { position?: string; duration?: number })`: Shows a speech bubble near the cursor. (Requires `SayPlugin` installed).
+```bash
+npm install @cursor.js/core
+```
 
-### Flow Control & Logic Methods
+## `@cursor.js/core` Public API
 
-The API provides special functions to control the promise queue dynamically:
-
-- `do(actionFn: (cursor: this) => void)`: Enqueues a block of actions directly into the current sequence execution.
-- `if(conditionFn: () => boolean, actionFn: (cursor: this) => void)`: Enqueues a conditional block of actions to be parsed at execution time.
-- `until(conditionFn: () => boolean, actionFn: (cursor: this) => void)`: Enqueues a block of actions that repeats dynamically until the condition is met.
-- `pause()`, `stop()`, `next()`: Controls the sequence execution flow (stopping and then manually resuming via `next()`).
-
-### State & Lifecycle
-
-- `use(plugin: CursorPlugin)`: Installs a plugin into the cursor context.
-- `setState(newState: Record<string, any>)`: Merges dynamic state into the cursor (e.g. changing `speed`, `humanize`, `theme`).
-- `destroy()`: Cleans up the cursor DOM elements and disables all installed plugins.
-
-## Core Plugins (`@cursor.js/core`)
-
-Core plugins add built-in capabilities that you can attach to the cursor:
+### Main exports
 
 ```typescript
-import { 
-  ClickSoundPlugin, 
-  IndicatorPlugin, 
-  LoggingPlugin, 
-  RipplePlugin, 
-  ThemePlugin, 
-  SayPlugin, 
-  SpeechPlugin 
+import {
+  Cursor,
+  GhostCursor,
+  EventDispatcher,
+  SoundPlugin,
+  ClickSoundPlugin,
+  IndicatorPlugin,
+  LoggingPlugin,
+  PromptPlugin,
+  RipplePlugin,
+  SayPlugin,
+  SpeechPlugin,
+  ThemePlugin,
+} from '@cursor.js/core';
+```
+
+### `Cursor` options
+
+- `speed?: number`: Movement speed multiplier. Default is `0.5`.
+- `humanize?: boolean`: Uses a human-like path generator. Default is `true`.
+- `size?: number`: Scales the rendered cursor. Default is `1`.
+
+### `Cursor` methods
+
+- `hover(selectorOrElement)`: Moves to an element, scrolls it into view if needed, and triggers hover state.
+- `click(selectorOrElement)`: Hovers, waits briefly, then dispatches native click events.
+- `type(selectorOrElement, text, { delay? })`: Clicks the field and types character by character.
+- `move(x, y)` / `move(selectorOrElement)`: Moves the cursor without full hover logic.
+- `wait(ms)`: Pauses the queue for a duration.
+- `waitForEvent(selectorOrElement, eventName)`: Pauses the queue until the target event fires.
+- `do(fn)`: Builds a sub-sequence inline at execution time.
+- `if(condition, fn)`: Conditionally appends actions.
+- `until(condition, fn)`: Repeats a block until the condition becomes true.
+- `pause()` / `play()` / `stop()` / `next()`: Controls queue playback.
+- `use(plugin)`: Installs a plugin.
+- `getPlugin(name)`: Returns an installed plugin by name.
+- `removePlugin(name)`: Removes an installed plugin by exact plugin name.
+- `setState(state)`: Merges runtime state and notifies plugins.
+- `on(event, callback)` / `off(event, callback)`: Subscribes to internal cursor events.
+- `emit(event, ...args)` / `emitAsync(event, ...args)`: Emits sync or async events for plugin coordination.
+- `destroy()`: Cleans up the cursor and all installed plugins.
+
+### Plugin-provided core methods
+
+These methods exist only after their plugin is installed:
+
+- `cursor.say(text, options?)`: Added by `SayPlugin`.
+- `cursor.prompt(message, options?)`: Added by `PromptPlugin`.
+
+## Free built-in plugins (`@cursor.js/core`)
+
+### `SoundPlugin` (free)
+
+Adds click and typing sounds. Use it when demos should feel tactile without relying on a separate media pipeline.
+
+Options:
+
+- `volume?: number`
+- `clickSoundUrl?: string`
+- `typingSoundUrl?: string`
+- `useSynthesizerFallback?: boolean`
+
+### `ClickSoundPlugin` (free, deprecated)
+
+Legacy click-only sound plugin. It still works, but new code should prefer `SoundPlugin` because it supports both click and typing audio.
+
+Options:
+
+- `volume?: number`
+- `soundUrl?: string`
+
+### `IndicatorPlugin` (free)
+
+Shows a slim viewport indicator when the virtual cursor moves above or below the visible screen. This is useful in long pages or demos where the cursor temporarily leaves the viewport.
+
+Options:
+
+- `color?: string`
+- `size?: number`
+
+### `RipplePlugin` (free)
+
+Draws a ripple animation at the click point. It is a lightweight way to make clicks legible in recordings and tutorials.
+
+Options:
+
+- `color?: string`
+- `duration?: number`
+- `size?: number`
+
+### `ThemePlugin` (free)
+
+Replaces the default cursor SVG with themed cursor variants and can auto-switch between `default`, `pointer`, and `text`. It is the main styling layer for the visible cursor itself.
+
+Constructor shape:
+
+- `new ThemePlugin(themePack?, options?)`
+
+Options:
+
+- `auto?: boolean`
+
+Built-in cursor factories:
+
+- `ThemePlugin.cursors.default(options?)`
+- `ThemePlugin.cursors.pointer(options?)`
+- `ThemePlugin.cursors.text(options?)`
+
+Factory options:
+
+- `colors?.primary?: string`
+- `colors?.outline?: string`
+
+### `SayPlugin` (free)
+
+Adds `cursor.say()` speech bubbles. It is useful for tooltips, narration, onboarding hints, and simple character-like UI guidance.
+
+Plugin options:
+
+- `autoSpeak?: boolean`
+- `defaultPosition?: 'cursor' | 'bottom' | 'center' | 'subtitle'`
+- `positioner?: SayPositioner`
+
+`cursor.say()` options:
+
+- `duration?: number`
+- `requireClick?: boolean`
+- `position?: 'cursor' | 'bottom' | 'center' | 'subtitle'`
+- `speak?: boolean`
+- `waitUntilFinished?: boolean`
+
+### `SpeechPlugin` (free)
+
+Connects `cursor.say()` to the browser Web Speech API. It is the simplest way to add voice narration without a paid backend.
+
+Options:
+
+- `enabled?: boolean`
+- `lang?: string`
+- `rate?: number`
+- `pitch?: number`
+- `volume?: number`
+- `voiceName?: string`
+- `waitUntilFinished?: boolean`
+
+### `PromptPlugin` (free)
+
+Adds `cursor.prompt()` overlays with buttons or custom rendering. It works well for guided demos, pauses that need a user decision, or inline confirmation steps.
+
+Plugin options:
+
+- `defaultPosition?: 'cursor' | 'bottom' | 'center' | 'subtitle'`
+- `positioner?: PromptPositioner`
+
+`cursor.prompt()` options:
+
+- `buttons?: { label: string; onClick?: (() => void) | 'continue'; type?: 'primary' | 'secondary' | 'danger' }[]`
+- `position?: 'cursor' | 'bottom' | 'center' | 'subtitle'`
+- `render?: (container, resolve) => void`
+- `waitUntilFinished?: boolean`
+
+### `LoggingPlugin` (free)
+
+Logs cursor lifecycle and interaction activity to the console. It is mainly useful during debugging, plugin development, and behavior inspection.
+
+Options:
+
+- `level?: 'debug' | 'info' | 'warn' | 'error'`
+
+## Paid plugins (`@cursor.js/pro`)
+
+```typescript
+import {
+  FloatingPlugin,
+  GeminiTTSPlugin,
+  OutlinePlugin,
+  ParticlePlugin,
+  SpotlightPlugin,
+  TrailPlugin,
+  WaitForUserPlugin,
+} from '@cursor.js/pro';
+```
+
+### `TrailPlugin` (paid)
+
+Renders a smooth trailing line behind the cursor. It is ideal for polished demos, landing-page motion, and "show the path" storytelling.
+
+Options:
+
+- `length?: number`
+- `thickness?: number`
+- `color?: string`
+- `colors?: string[]`
+- `smoothing?: number`
+- `fadeDuration?: number`
+
+### `ParticlePlugin` (paid)
+
+Creates click-burst particles around the cursor. Use it when interactions should feel more playful, celebratory, or game-like.
+
+Options:
+
+- `size?: number`
+- `color?: string`
+- `duration?: number`
+- `particleCount?: number`
+- `scatterDistance?: number`
+
+### `OutlinePlugin` (paid)
+
+Animates the cursor around a target element as a circle or underline. This is useful for emphasis, tutorials, callouts, and "look here" moments.
+
+Options:
+
+- `duration?: number`
+- `resolution?: number`
+- `loopCount?: number`
+- `type?: 'circle' | 'underline'`
+
+Adds helper methods:
+
+- `cursor.outlineCircle(selector, options?)`
+- `cursor.outlineUnderline(selector, options?)`
+
+### `SpotlightPlugin` (paid)
+
+Highlights a target with a framed spotlight and optional dimmed backdrop. It is a reusable focus layer that works well alone or together with `WaitForUserPlugin`.
+
+Options:
+
+- `backdrop?: boolean`
+- `padding?: number`
+- `borderRadius?: number`
+- `borderColor?: string`
+- `backdropColor?: string`
+
+Adds helper methods:
+
+- `cursor.spotlight(target, options?)`
+- `cursor.removeSpotlight()`
+
+### `FloatingPlugin` (paid)
+
+Provides Floating UI based positioning for `SayPlugin`, `PromptPlugin`, and `WaitForUserPlugin`. Use it when cursor-relative overlays should flip, shift, or stay aligned as layout changes.
+
+Shared floating options:
+
+- `placement?: Placement`
+- `strategy?: Strategy`
+- `offset?: number`
+- `crossAxisOffset?: number`
+- `padding?: number`
+- `flip?: boolean`
+- `fallbackPlacements?: Placement[]`
+- `shift?: boolean`
+- `autoUpdate?: boolean`
+- `middleware?: Middleware[]`
+
+Plugin options:
+
+- `say?: boolean | FloatingPositionerOptions`
+- `prompt?: boolean | FloatingPositionerOptions`
+- `waitForUser?: boolean | FloatingPositionerOptions`
+
+Helpers:
+
+- `createFloatingSayPositioner(options?)`
+- `createFloatingPromptPositioner(options?)`
+- `createFloatingWaitForUserPositioner(options?)`
+
+### `WaitForUserPlugin` (paid)
+
+Adds `cursor.waitForUser()` so a scripted flow can pause until the real user clicks, types, confirms, satisfies a predicate, or resumes manually. It is the most useful premium plugin for interactive demos, guided tours, and collaborative "your turn" moments.
+
+Plugin options:
+
+- `defaultPosition?: 'cursor' | 'bottom' | 'center' | 'subtitle'`
+- `defaultSpeak?: boolean`
+- `positioner?: WaitForUserPositioner`
+
+`cursor.waitForUser()` options:
+
+- `message?: string`
+- `target?: string | HTMLElement`
+- `event?: string`
+- `position?: 'cursor' | 'bottom' | 'center' | 'subtitle'`
+- `predicate?: (context) => boolean | Promise<boolean>`
+- `timeout?: number`
+- `pollInterval?: number`
+- `showOverlay?: boolean`
+- `speak?: boolean`
+- `waitUntilFinished?: boolean`
+- `speech?: { waitUntilFinished?: boolean; ... }`
+- `geminiTts?: { waitUntilFinished?: boolean; ... }`
+- `spotlight?: boolean`
+- `backdrop?: boolean`
+- `targetPadding?: number`
+- `spotlightBorderRadius?: number`
+- `pauseEffects?: boolean`
+- `resumeLabel?: string`
+- `cancelLabel?: string`
+- `onResume?: (result, context) => void`
+- `onTimeout?: (context) => void`
+- `onCancel?: (result, context) => void`
+
+Plugin methods:
+
+- `plugin.resume(value?)`
+- `plugin.cancel(value?)`
+
+### `GeminiTTSPlugin` (paid)
+
+Generates real audio for `cursor.say()` through the Cursor.js TTS pipeline instead of the browser's built-in voice engine. Use it when narration quality, consistency, or voice design matters more than zero-dependency setup.
+
+Options:
+
+- `prompt?: string`
+- `speaker: string`
+- `style: string`
+- `model: string`
+- `language: string`
+- `licenseKey?: string`
+- `apiEndpoint?: string`
+- `cdnBaseUrl?: string`
+- `waitUntilFinished?: boolean`
+
+## Example: plain HTML app with `@cursor.js/core`
+
+Use a simple module entry and let the page trigger a short guided flow.
+
+### `index.html`
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>cursor.js demo</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 48px;
+      }
+
+      .stack {
+        display: grid;
+        gap: 12px;
+        max-width: 360px;
+      }
+
+      input,
+      button {
+        font: inherit;
+        padding: 12px 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stack">
+      <input id="email" type="email" placeholder="Email address" />
+      <button id="join">Join waitlist</button>
+    </div>
+
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>
+```
+
+### `main.ts`
+
+```typescript
+import {
+  Cursor,
+  IndicatorPlugin,
+  PromptPlugin,
+  SayPlugin,
+  SoundPlugin,
+  ThemePlugin,
 } from '@cursor.js/core';
 
-// Shows a red indicator overlay to find the cursor easily
-cursor.use(new IndicatorPlugin({ color: '#ff4757', size: 40 }));
+const cursor = new Cursor({
+  humanize: true,
+  speed: 0.7,
+});
 
-// Plays a sound on click
-cursor.use(new ClickSoundPlugin({ volume: 0.5 }));
-
-// Adds material-like ripple effects on click
-cursor.use(new RipplePlugin());
-
-// Allows `cursor.say()` visual bubbles
-cursor.use(new SayPlugin({ defaultPosition: 'cursor' }));
-
-// Enables Web Speech API TTS for `say()`
-cursor.use(new SpeechPlugin({ lang: 'en-US', rate: 1 }));
-
-// Dynamically sets Mac/Windows/Material themes for the physical cursor
 cursor.use(new ThemePlugin());
+cursor.use(new IndicatorPlugin({ color: '#ff6a3d', size: 48 }));
+cursor.use(new SoundPlugin({ volume: 0.2 }));
+cursor.use(new SayPlugin({ defaultPosition: 'bottom' }));
+cursor.use(new PromptPlugin({ defaultPosition: 'center' }));
 
-// Logs all cursor events to the console
-cursor.use(new LoggingPlugin());
+async function runDemo() {
+  await cursor
+    .say('Welcome. I will show you the signup flow.', {
+      position: 'bottom',
+      waitUntilFinished: true,
+    })
+    .hover('#email')
+    .type('#email', 'hello@cursorjs.com', { delay: 60 })
+    .say('Now we can continue.', { position: 'cursor' })
+    .prompt('Ready to submit?', {
+      buttons: [
+        { label: 'Continue', onClick: 'continue', type: 'primary' },
+        { label: 'Cancel', type: 'secondary' },
+      ],
+    })
+    .click('#join')
+    .say('Done.', { position: 'subtitle', waitUntilFinished: true });
+}
+
+void runDemo();
 ```
 
-## Pro API (`@cursor.js/pro`)
+## Guidance for implementation work
 
-The premium package includes purely advanced plugins that enhance `Cursor` capability.
-
-```typescript
-import { TrailPlugin, GeminiTTSPlugin } from '@cursor.js/pro';
-
-// Adds a smooth, Framer-like dragging trail to the cursor
-cursor.use(new TrailPlugin({
-  length: 40,
-  thickness: 20,
-  colors: ["#0099FF", "#52BAFF", "#ADE0FF", "#FFFFFF"],
-  smoothing: 80
-}));
-
-// Generates real TTS audio for `cursor.say()` using AI models instead of browser default
-cursor.use(new GeminiTTSPlugin({
-  speaker: "alloy",
-  style: "default",
-  model: "standard",
-  language: "en-US"
-}));
-```
-
-## Architecture Guidelines for Extensions & Contributions
-
-When writing custom plugins or internal extensions for `cursor.js`:
-
-1. **Framework Agnostic**: Always rely purely on native vanilla JS APIs and strict DOM Typings (`HTMLElement`, `MouseEventInit`, etc.). **Do not introduce ecosystem lock-in (e.g., React, Vue).**
-2. **Handle React Input Hacks**: When updating input values under the hood, remember that React 16+ overrides input setters. Use bypass mechanisms provided by internal Event Dispatchers (`EventDispatcher.triggerInputEvent`) to trigger reliable input simulations.
-
-### ⚠️ Critical Anti-Pattern: Queue Deadlocks
-
-Cursor.js uses a custom promise chain queue. Note that native queue functions (`await cursor.wait()`) push to the *end* of the master queue and can break if awaited internally mid-execution block.
-
-- **Bad**: Deeply nesting internal `this.wait` promises inside your own plugin `onMove` hooks unless correctly yielding to the main event loop.
-- **Good**: Rely on native ES6 `await new Promise((r) => setTimeout(r, ms))` for mid-step logic delays within a custom execution block to prevent sequence deadlining.
+- Prefer `@cursor.js/core` when the user needs the main runtime, built-in plugins, or queue behavior.
+- Prefer `@cursor.js/pro` only when the user explicitly needs premium features such as `WaitForUserPlugin`, `FloatingPlugin`, `GeminiTTSPlugin`, `TrailPlugin`, `ParticlePlugin`, `OutlinePlugin`, or `SpotlightPlugin`.
+- When documenting or implementing `say`, `prompt`, or `waitForUser`, mention both the base plugin and the optional `FloatingPlugin` provider path when floating placement matters.
+- Keep terminology and code examples in English.
+- For internal async waits inside plugin logic, use raw `setTimeout` promises instead of recursively calling `this.wait()` from within running queue steps.
+- If input simulation is involved, preserve the React-compatible setter behavior in `EventDispatcher`.
