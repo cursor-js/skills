@@ -50,6 +50,7 @@ import {
 - `speed?: number`: Movement speed multiplier. Default is `0.5`.
 - `humanize?: boolean`: Uses a human-like path generator. Default is `true`.
 - `size?: number`: Scales the rendered cursor. Default is `1`.
+- `startPoint?: { x: number; y: number } | Element | string`: Sets the initial visible spawn position. If omitted, the cursor starts from the viewport center.
 
 ### `Cursor` methods
 
@@ -413,6 +414,7 @@ import {
 const cursor = new Cursor({
   humanize: true,
   speed: 0.7,
+  startPoint: '#join',
 });
 
 cursor.use(new ThemePlugin());
