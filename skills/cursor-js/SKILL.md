@@ -11,6 +11,7 @@ This monorepo currently exposes:
 
 - `@cursor.js/core`: The free package with the `Cursor` runtime, queue/flow-control API, event system, and built-in plugins.
 - `@cursor.js/pro`: The paid package with premium visual, narration, handoff, and floating-positioning plugins.
+- React UI registry blocks: installable React components such as `CursorPlayer`, published through the docs registry at `https://cursorjs.com/r/...`.
 
 ## Install `@cursor.js/core`
 
@@ -22,6 +23,105 @@ You can also use:
 
 ```bash
 npm install @cursor.js/core
+```
+
+## Install React UI blocks
+
+Cursor.js also ships installable React UI blocks in a shadcn-style registry. These are not locked widgets; they copy real source files into the user's app.
+
+Install the current `CursorPlayer` block with:
+
+```bash
+pnpm dlx shadcn@latest add https://cursorjs.com/r/cursor-player.json
+```
+
+The current registry block copies:
+
+- `@components/cursor-player.tsx`
+- `@hooks/use-cursor-player.ts`
+
+Peer dependencies:
+
+```bash
+pnpm add @cursor.js/core lucide-react
+```
+
+If the user already has shadcn `button`, keep the generated imports as-is. Otherwise adjust the button import paths to match the app's component structure.
+
+## React UI (`CursorPlayer`)
+
+`CursorPlayer` is the current free React UI surface. It wraps a real `Cursor` instance and provides a composable playback UI for demos.
+
+### Compound parts
+
+- `CursorPlayer`: Root provider that owns cursor lifecycle.
+- `CursorPlayer.Cursor`: Visible spawn anchor for the waiting cursor.
+- `CursorPlayer.PlayPause`: Single button that starts, resumes, and pauses the demo.
+- `CursorPlayer.PlayIcon`: Visible when the player is idle or complete.
+- `CursorPlayer.PauseIcon`: Visible while the player is running.
+- `CursorPlayer.StopButton`: Resets the player back to the waiting preview.
+
+### `CursorPlayer` root props
+
+- `createCursor(anchorElement)`: Creates and configures the real `Cursor` instance.
+- `buildSequence(cursor, anchorElement)`: Appends the demo sequence to that cursor instance.
+- `onError?`: Optional error callback.
+
+### `CursorPlayer.Cursor`
+
+- Uses the real rendered size of the element as the preview frame.
+- Automatically scales the waiting cursor to fit that frame.
+- Uses the inner hotspot point as `Cursor.startPoint`.
+- Supports `hotspot?: 'top-left' | 'center' | { x: number; y: number }`.
+
+### `CursorPlayer` behavior notes
+
+- Waiting preview: The cursor is created immediately and shown at the anchor in a scaled preview mode.
+- Playback start: The cursor restores its real runtime size before movement begins.
+- Pause: The cursor stays at its runtime size; preview scaling should not re-apply while paused.
+- Completion: The player restores the waiting preview at the anchor automatically instead of manually moving the cursor back in user code.
+
+### React UI example
+
+```tsx
+import { Cursor } from '@cursor.js/core';
+import { Pause, Play } from 'lucide-react';
+import { CursorPlayer } from '@/components/cursor-player';
+
+function createSignupCursor(anchorElement: HTMLElement) {
+  return new Cursor({
+    humanize: true,
+    speed: 0.7,
+    startPoint: anchorElement,
+  });
+}
+
+function buildSignupSequence(cursor: Cursor) {
+  cursor
+    .hover('#email')
+    .type('#email', 'hello@cursorjs.com', { delay: 50 })
+    .click('#join')
+    .wait(350);
+}
+
+export function DemoLauncher() {
+  return (
+    <CursorPlayer createCursor={createSignupCursor} buildSequence={buildSignupSequence}>
+      <CursorPlayer.Cursor className="size-5" />
+
+      <CursorPlayer.PlayPause aria-label="Play or pause signup flow">
+        <CursorPlayer.PlayIcon asChild>
+          <Play className="size-4 fill-current" />
+        </CursorPlayer.PlayIcon>
+        <CursorPlayer.PauseIcon asChild>
+          <Pause className="size-4 fill-current" />
+        </CursorPlayer.PauseIcon>
+      </CursorPlayer.PlayPause>
+
+      <CursorPlayer.StopButton />
+    </CursorPlayer>
+  );
+}
 ```
 
 ## `@cursor.js/core` Public API
