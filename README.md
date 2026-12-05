@@ -14,7 +14,7 @@ Complete guidelines and API references for the `cursor.js` library. Helps AI age
 
 - Building interactive product tours for SaaS onboarding
 - Simulating realistic, human-like DOM interactions
-- Using `@cursor.js/core` or `@cursor.js/pro` APIs
+- Using `@cursor.js/core`, `@cursor.js/plugins` or `@cursor.js/tts` APIs
 - Creating interactive UI tutorials
 - Extending `cursor.js` with custom plugins
 
@@ -23,7 +23,8 @@ Complete guidelines and API references for the `cursor.js` library. Helps AI age
 - Core API Actions (`hover`, `click`, `type`, `move`, `waitForEvent`)
 - Flow Control (`do`, `if`, `until`, `wait`, `pause`)
 - Core Plugins (`IndicatorPlugin`, `RipplePlugin`, `SayPlugin`, `SpeechPlugin`, `ThemePlugin`, etc.)
-- Pro Plugins (`TrailPlugin`, `GeminiTTSPlugin`)
+- Extra plugins (`TrailPlugin`, `SpotlightPlugin`, `WaitForUserPlugin`, `FloatingPlugin`, …)
+- Narration with TTS providers (`ttsEndpoint`, `ttsStatic`) and the `@cursor.js/tts` server package
 - Architecture best practices (Framework agnostic, bypassing React component inputs)
 - Queue management (preventing deadlocks and sequence blocking)
 

@@ -9,8 +9,11 @@ description: Use when the user wants to simulate realistic user interactions, wr
 
 This monorepo currently exposes:
 
-- `@cursor.js/core`: The free package with the `Cursor` runtime, queue/flow-control API, event system, and built-in plugins.
-- `@cursor.js/pro`: The paid package with premium visual, narration, handoff, and floating-positioning plugins.
+- `@cursor.js/core`: The `Cursor` runtime, queue/flow-control API, event system, built-in plugins, and TTS providers for narration.
+- `@cursor.js/plugins`: Extra visual, handoff, and floating-positioning plugins plus cursor themes (formerly the paid `@cursor.js/pro`).
+- `@cursor.js/tts`: The server side of narration: a request handler for `ttsEndpoint()` with Gemini and OpenAI adapters.
+
+Everything is free and MIT-licensed.
 - React UI registry blocks: installable React components such as `CursorPlayer`, published through the docs registry at `https://cursorjs.com/r/...`.
 
 ## Install `@cursor.js/core`
@@ -142,6 +145,9 @@ import {
   SayPlugin,
   SpeechPlugin,
   ThemePlugin,
+  ttsEndpoint,
+  ttsStatic,
+  createSpeechKey,
 } from '@cursor.js/core';
 ```
 
@@ -179,9 +185,9 @@ These methods exist only after their plugin is installed:
 - `cursor.say(text, options?)`: Added by `SayPlugin`.
 - `cursor.prompt(message, options?)`: Added by `PromptPlugin`.
 
-## Free built-in plugins (`@cursor.js/core`)
+## Built-in plugins (`@cursor.js/core`)
 
-### `SoundPlugin` (free)
+### `SoundPlugin`
 
 Adds click and typing sounds. Use it when demos should feel tactile without relying on a separate media pipeline.
 
@@ -192,7 +198,7 @@ Options:
 - `typingSoundUrl?: string`
 - `useSynthesizerFallback?: boolean`
 
-### `ClickSoundPlugin` (free, deprecated)
+### `ClickSoundPlugin` (deprecated)
 
 Legacy click-only sound plugin. It still works, but new code should prefer `SoundPlugin` because it supports both click and typing audio.
 
@@ -201,7 +207,7 @@ Options:
 - `volume?: number`
 - `soundUrl?: string`
 
-### `IndicatorPlugin` (free)
+### `IndicatorPlugin`
 
 Shows a slim viewport indicator when the virtual cursor moves above or below the visible screen. This is useful in long pages or demos where the cursor temporarily leaves the viewport.
 
@@ -210,7 +216,7 @@ Options:
 - `color?: string`
 - `size?: number`
 
-### `RipplePlugin` (free)
+### `RipplePlugin`
 
 Draws a ripple animation at the click point. It is a lightweight way to make clicks legible in recordings and tutorials.
 
@@ -220,7 +226,7 @@ Options:
 - `duration?: number`
 - `size?: number`
 
-### `ThemePlugin` (free)
+### `ThemePlugin`
 
 Replaces the default cursor SVG with themed cursor variants and can auto-switch between `default`, `pointer`, and `text`. It is the main styling layer for the visible cursor itself.
 
@@ -243,7 +249,7 @@ Factory options:
 - `colors?.primary?: string`
 - `colors?.outline?: string`
 
-### `SayPlugin` (free)
+### `SayPlugin`
 
 Adds `cursor.say()` speech bubbles. It is useful for tooltips, narration, onboarding hints, and simple character-like UI guidance.
 
@@ -261,21 +267,26 @@ Plugin options:
 - `speak?: boolean`
 - `waitUntilFinished?: boolean`
 
-### `SpeechPlugin` (free)
+### `SpeechPlugin`
 
-Connects `cursor.say()` to the browser Web Speech API. It is the simplest way to add voice narration without a paid backend.
+Speaks every `cursor.say()`, `cursor.prompt()` and `cursor.waitForUser()` message. By default it uses the browser's Web Speech API; with `tts` providers it plays audio from any voice service, falling back to the browser voice. See "Narration with TTS providers" below.
 
 Options:
 
 - `enabled?: boolean`
+- `mode?: 'queue' | 'interrupt' | 'overlap'`
 - `lang?: string`
-- `rate?: number`
-- `pitch?: number`
+- `rate?: number` (browser voice)
+- `pitch?: number` (browser voice)
 - `volume?: number`
-- `voiceName?: string`
+- `voiceName?: string` (browser voice)
 - `waitUntilFinished?: boolean`
+- `tts?: TTSProvider | TTSProvider[]`
+- `voice?: string` (sent to TTS providers)
+- `fallback?: 'browser' | false`
+- `timeout?: number`
 
-### `PromptPlugin` (free)
+### `PromptPlugin`
 
 Adds `cursor.prompt()` overlays with buttons or custom rendering. It works well for guided demos, pauses that need a user decision, or inline confirmation steps.
 
@@ -291,7 +302,7 @@ Plugin options:
 - `render?: (container, resolve) => void`
 - `waitUntilFinished?: boolean`
 
-### `LoggingPlugin` (free)
+### `LoggingPlugin`
 
 Logs cursor lifecycle and interaction activity to the console. It is mainly useful during debugging, plugin development, and behavior inspection.
 
@@ -299,21 +310,25 @@ Options:
 
 - `level?: 'debug' | 'info' | 'warn' | 'error'`
 
-## Paid plugins (`@cursor.js/pro`)
+## Extra plugins (`@cursor.js/plugins`)
+
+```bash
+pnpm add @cursor.js/plugins
+# FloatingPlugin also needs @floating-ui/dom
+```
 
 ```typescript
 import {
   FloatingPlugin,
-  GeminiTTSPlugin,
   OutlinePlugin,
   ParticlePlugin,
   SpotlightPlugin,
   TrailPlugin,
   WaitForUserPlugin,
-} from '@cursor.js/pro';
+} from '@cursor.js/plugins';
 ```
 
-### `TrailPlugin` (paid)
+### `TrailPlugin`
 
 Renders a smooth trailing line behind the cursor. It is ideal for polished demos, landing-page motion, and "show the path" storytelling.
 
@@ -326,7 +341,7 @@ Options:
 - `smoothing?: number`
 - `fadeDuration?: number`
 
-### `ParticlePlugin` (paid)
+### `ParticlePlugin`
 
 Creates click-burst particles around the cursor. Use it when interactions should feel more playful, celebratory, or game-like.
 
@@ -338,7 +353,7 @@ Options:
 - `particleCount?: number`
 - `scatterDistance?: number`
 
-### `OutlinePlugin` (paid)
+### `OutlinePlugin`
 
 Animates the cursor around a target element as a circle or underline. This is useful for emphasis, tutorials, callouts, and "look here" moments.
 
@@ -354,7 +369,7 @@ Adds helper methods:
 - `cursor.outlineCircle(selector, options?)`
 - `cursor.outlineUnderline(selector, options?)`
 
-### `SpotlightPlugin` (paid)
+### `SpotlightPlugin`
 
 Highlights a target with a framed spotlight and optional dimmed backdrop. It is a reusable focus layer that works well alone or together with `WaitForUserPlugin`.
 
@@ -371,7 +386,7 @@ Adds helper methods:
 - `cursor.spotlight(target, options?)`
 - `cursor.removeSpotlight()`
 
-### `FloatingPlugin` (paid)
+### `FloatingPlugin`
 
 Provides Floating UI based positioning for `SayPlugin`, `PromptPlugin`, and `WaitForUserPlugin`. Use it when cursor-relative overlays should flip, shift, or stay aligned as layout changes.
 
@@ -400,9 +415,9 @@ Helpers:
 - `createFloatingPromptPositioner(options?)`
 - `createFloatingWaitForUserPositioner(options?)`
 
-### `WaitForUserPlugin` (paid)
+### `WaitForUserPlugin`
 
-Adds `cursor.waitForUser()` so a scripted flow can pause until the real user clicks, types, confirms, satisfies a predicate, or resumes manually. It is the most useful premium plugin for interactive demos, guided tours, and collaborative "your turn" moments.
+Adds `cursor.waitForUser()` so a scripted flow can pause until the real user clicks, types, confirms, satisfies a predicate, or resumes manually. It is the most useful plugin for interactive demos, guided tours, and collaborative "your turn" moments.
 
 Plugin options:
 
@@ -423,7 +438,6 @@ Plugin options:
 - `speak?: boolean`
 - `waitUntilFinished?: boolean`
 - `speech?: { waitUntilFinished?: boolean; ... }`
-- `geminiTts?: { waitUntilFinished?: boolean; ... }`
 - `spotlight?: boolean`
 - `backdrop?: boolean`
 - `targetPadding?: number`
@@ -440,21 +454,37 @@ Plugin methods:
 - `plugin.resume(value?)`
 - `plugin.cancel(value?)`
 
-### `GeminiTTSPlugin` (paid)
+## Narration with TTS providers (`@cursor.js/core` + `@cursor.js/tts`)
 
-Generates real audio for `cursor.say()` through the Cursor.js TTS pipeline instead of the browser's built-in voice engine. Use it when narration quality, consistency, or voice design matters more than zero-dependency setup.
+`SpeechPlugin` tries its `tts` providers in order and plays the first audio; otherwise it uses the browser voice (`fallback: false` stays silent).
 
-Options:
+```typescript
+import { Cursor, SayPlugin, SpeechPlugin, ttsEndpoint, ttsStatic } from '@cursor.js/core';
 
-- `prompt?: string`
-- `speaker: string`
-- `style: string`
-- `model: string`
-- `language: string`
-- `licenseKey?: string`
-- `apiEndpoint?: string`
-- `cdnBaseUrl?: string`
-- `waitUntilFinished?: boolean`
+const cursor = new Cursor()
+  .use(new SayPlugin())
+  .use(new SpeechPlugin({ voice: 'Aoede', tts: [ttsStatic('/voices'), ttsEndpoint('/api/tts')] }));
+```
+
+- `ttsEndpoint(url, { headers?, fetch? })`: `POST { text, lang, voice, options }`; the server answers with an `audio/*` body, JSON `{ url }`, or `204` to pass.
+- `ttsStatic(baseUrl, { extension?, fetch? })`: plays `<baseUrl>/<key>.<extension>` (default `mp3`), where `key` is `createSpeechKey({ text, lang, voice, options })`.
+- A custom provider is `async ({ text, lang, voice, options, key, signal }) => url | Blob | ArrayBuffer | Response | null`.
+- Per line: `cursor.say(text, { speech: { voice, lang, style, waitUntilFinished } })`; extra keys reach providers as `options`.
+
+Server side (Next.js route handler, Hono, Bun, Deno, Workers):
+
+```typescript
+import { createTTSHandler, memoryCache } from '@cursor.js/tts';
+import { gemini } from '@cursor.js/tts/gemini'; // or openai from '@cursor.js/tts/openai'
+
+export const POST = createTTSHandler({
+  synthesize: gemini({ apiKey: process.env.GEMINI_API_KEY!, voice: 'Aoede' }),
+  cache: memoryCache(),
+});
+```
+
+Options: `synthesize`, `cache`, `maxTextLength` (default 500), `defaultLang`, `allowedOrigins`, `authorize`. `fileCache(dir)` from `@cursor.js/tts/fs` writes `<key>.<ext>` files: record lines in development into `public/voices`, then serve them with `ttsStatic('/voices')` in production without an API key.
+
 
 ## Example: plain HTML app with `@cursor.js/core`
 
@@ -548,7 +578,8 @@ void runDemo();
 ## Guidance for implementation work
 
 - Prefer `@cursor.js/core` when the user needs the main runtime, built-in plugins, or queue behavior.
-- Prefer `@cursor.js/pro` only when the user explicitly needs premium features such as `WaitForUserPlugin`, `FloatingPlugin`, `GeminiTTSPlugin`, `TrailPlugin`, `ParticlePlugin`, `OutlinePlugin`, or `SpotlightPlugin`.
+- Use `@cursor.js/plugins` when the user needs `WaitForUserPlugin`, `FloatingPlugin`, `TrailPlugin`, `ParticlePlugin`, `OutlinePlugin`, `SpotlightPlugin`, or the cursor themes.
+- For high-quality narration, give `SpeechPlugin` TTS providers (`ttsStatic`, `ttsEndpoint`) and keep voice-service API keys on the server with `@cursor.js/tts`. For public pages, prefer pre-generated files with `ttsStatic`.
 - When documenting or implementing `say`, `prompt`, or `waitForUser`, mention both the base plugin and the optional `FloatingPlugin` provider path when floating placement matters.
 - Keep terminology and code examples in English.
 - For internal async waits inside plugin logic, use raw `setTimeout` promises instead of recursively calling `this.wait()` from within running queue steps.
