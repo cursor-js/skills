@@ -153,8 +153,10 @@ import {
 
 ### `Cursor` options
 
-- `speed?: number`: Movement speed multiplier. Default is `0.5`.
-- `humanize?: boolean`: Uses a human-like path generator. Default is `true`.
+- `speed?: number`: Movement speed multiplier. At `1` a move takes about 0.3 to 0.8 seconds depending on the distance, at `0.5` twice as long. Default is `0.5`.
+- `humanize?: boolean`: Moves along a human-like path. With `false` the cursor jumps to its target. Default is `true`.
+- `moveDuration?: number | ((distance: number) => number)`: Exact time of a move in milliseconds; replaces the time that `speed` gives. Needs `@cursor.js/core` 0.10.2 or later.
+- `reducedMotion?: 'auto' | 'calm' | 'ignore'`: Motion for people who prefer reduced motion. `'auto'` (default) follows the system setting with a short, straight glide. Do not use `humanize: false` for this, because the cursor would disappear and reappear. Needs `@cursor.js/core` 0.10.2 or later.
 - `size?: number`: Scales the rendered cursor. Default is `1`.
 - `startPoint?: { x: number; y: number } | Element | string`: Sets the initial visible spawn position. If omitted, the cursor starts from the viewport center.
 
