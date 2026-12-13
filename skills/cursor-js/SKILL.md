@@ -162,10 +162,11 @@ import {
 
 ### `Cursor` methods
 
-- `hover(selectorOrElement)`: Moves to an element, scrolls it into view if needed, and triggers hover state.
-- `click(selectorOrElement)`: Hovers, waits briefly, then dispatches native click events.
+- `hover(selectorOrElement)`: Moves to an element, scrolls it into view if needed, and hovers it with the pointer and mouse events of a real mouse, so tooltips and hover menus open. CSS `:hover` cannot be scripted: the element gets the class `actor-hover`, so add it to hover styles (Tailwind CSS 4: `@custom-variant hover (&:is(:hover, .actor-hover));`).
+- `click(selectorOrElement)`: Hovers, waits briefly, then presses and releases like a real mouse. Menus and selects from Radix UI, React Aria and Headless UI open. Disabled controls get no click. Native `<select>` lists and file dialogs do not open, because browsers require trusted events.
 - `type(selectorOrElement, text, { delay? })`: Clicks the field and types character by character.
 - `move(x, y)` / `move(selectorOrElement)`: Moves the cursor without full hover logic.
+- A selector with several matches goes to the first visible one; hidden tabs and `inert` parts are skipped.
 - `wait(ms)`: Pauses the queue for a duration.
 - `waitForEvent(selectorOrElement, eventName)`: Pauses the queue until the target event fires.
 - `do(fn)`: Builds a sub-sequence inline at execution time.
