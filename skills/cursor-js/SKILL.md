@@ -176,7 +176,7 @@ import {
 - `waitFor(selectorOrElement, { state?, timeout? })`: Waits until an element is `'visible'` (default), `'attached'` or `'hidden'`. Fails after 10 seconds by default. Prefer it to a guessed `wait(ms)` after a click that opens or loads something.
 - `waitForPress(selectorOrElement)`: Shows a control and waits until the person presses it with a mouse, touch or keyboard. The core of a guided tour. It also hears presses of menus and selects that never end in a `click`, waits for a control that appears later, and has no time limit (`next()` skips it). A `say()` bubble fades after a moment, so pass a long `duration` to keep it while the person thinks.
 - `waitForEvent(selectorOrElement, eventName)`: Pauses the queue until the event reaches the target, which may appear later. Do not use it with `'click'` to wait for a person; use `waitForPress()`.
-- `finished`: A promise for the sequence. Write `await cursor.click('#save').finished`. It rejects when a step fails. Since 1.0 a cursor is not a promise: `await cursor.click('#save')` without `.finished` goes on at once, so never write it. An `async` function can return a cursor.
+- `finished`: A promise for the sequence. Write `await cursor.click('#save').finished`. It rejects when a step fails. The steps behind the failed one are skipped, and steps added afterwards run again (core 1.3; before, the cursor stopped for good). Since 1.0 a cursor is not a promise: `await cursor.click('#save')` without `.finished` goes on at once, so never write it. An `async` function can return a cursor.
 - `do(fn)`: Builds a sub-sequence inline at execution time.
 - `if(condition, fn)`: Conditionally appends actions.
 - `until(condition, fn)`: Repeats a block until the condition becomes true.
