@@ -169,6 +169,9 @@ import {
 - `type(selectorOrElement, text, { delay? })`: Clicks the field and types character by character.
 - `move(x, y)` / `move(selectorOrElement)`: Moves the cursor without full hover logic.
 - A selector with several matches goes to the first visible one; hidden tabs and `inert` parts are skipped.
+- Every step accepts a function that returns an element (core 1.2). It is called when the step runs, so use it for elements that do not exist yet.
+- `hover()`, `move()`, `waitFor()` and `startPoint` also accept a place without an element (core 1.2): a function that returns `{ x, y, width, height }` in window coordinates or `null`, or an object with `getBoundingClientRect()`. Use it for controls inside iframes and marks on a canvas. What is below gets no events, so `cursor.hover(() => control.getBoundingClientRect())` shows a control without opening its tooltip or submenu.
+- The cursor stays on its target when the page scrolls or its layout changes. When the target is hidden or removed, it stays where it is.
 - `wait(ms)`: Pauses the queue for a duration.
 - `waitFor(selectorOrElement, { state?, timeout? })`: Waits until an element is `'visible'` (default), `'attached'` or `'hidden'`. Fails after 10 seconds by default. Prefer it to a guessed `wait(ms)` after a click that opens or loads something.
 - `waitForPress(selectorOrElement)`: Shows a control and waits until the person presses it with a mouse, touch or keyboard. The core of a guided tour. It also hears presses of menus and selects that never end in a `click`, waits for a control that appears later, and has no time limit (`next()` skips it). A `say()` bubble fades after a moment, so pass a long `duration` to keep it while the person thinks.
