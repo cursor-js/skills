@@ -158,6 +158,8 @@ import {
 - `moveDuration?: number | ((distance: number) => number)`: Exact time of a move in milliseconds; replaces the time that `speed` gives. Needs `@cursor.js/core` 0.10.2 or later.
 - `reducedMotion?: 'auto' | 'calm' | 'ignore'`: Motion for people who prefer reduced motion. `'auto'` (default) follows the system setting with a short, straight glide. Do not use `humanize: false` for this, because the cursor would disappear and reappear. Needs `@cursor.js/core` 0.10.2 or later.
 - `size?: number`: Scales the rendered cursor. Default is `1`.
+- `position?: 'absolute' | 'fixed'`: Default `'absolute'` places the cursor on the page. Use `'fixed'` when the `<body>` has an offset or scrolls itself. The cursor follows the element it hovers in both cases.
+- `zIndex?: number`: Default `999999`. Raise it when the app has higher overlays.
 - `startPoint?: { x: number; y: number } | Element | string`: Sets the initial visible spawn position. If omitted, the cursor starts from the viewport center.
 
 ### `Cursor` methods
@@ -168,7 +170,10 @@ import {
 - `move(x, y)` / `move(selectorOrElement)`: Moves the cursor without full hover logic.
 - A selector with several matches goes to the first visible one; hidden tabs and `inert` parts are skipped.
 - `wait(ms)`: Pauses the queue for a duration.
-- `waitForEvent(selectorOrElement, eventName)`: Pauses the queue until the target event fires.
+- `waitFor(selectorOrElement, { state?, timeout? })`: Waits until an element is `'visible'` (default), `'attached'` or `'hidden'`. Fails after 10 seconds by default. Prefer it to a guessed `wait(ms)` after a click that opens or loads something.
+- `waitForPress(selectorOrElement)`: Shows a control and waits until the person presses it with a mouse, touch or keyboard. The core of a guided tour. It also hears presses of menus and selects that never end in a `click`, waits for a control that appears later, and has no time limit (`next()` skips it). A `say()` bubble fades after a moment, so pass a long `duration` to keep it while the person thinks.
+- `waitForEvent(selectorOrElement, eventName)`: Pauses the queue until the event reaches the target, which may appear later. Do not use it with `'click'` to wait for a person; use `waitForPress()`.
+- `finished`: A promise for the sequence. Write `await cursor.click('#save').finished`. It rejects when a step fails. Never write `await cursor.click('#save')` in new code: waiting for the cursor itself is deprecated in 0.10.4 and goes on at once in 1.0.
 - `do(fn)`: Builds a sub-sequence inline at execution time.
 - `if(condition, fn)`: Conditionally appends actions.
 - `until(condition, fn)`: Repeats a block until the condition becomes true.
@@ -432,7 +437,7 @@ Plugin options:
 
 - `message?: string`
 - `target?: string | HTMLElement`
-- `event?: string`
+- `event?: string`: A DOM event name, or `'press'` for any press with a mouse, touch or keyboard. Use `'press'` for buttons, menus and selects, because many of them open without a `click`.
 - `position?: 'cursor' | 'bottom' | 'center' | 'subtitle'`
 - `predicate?: (context) => boolean | Promise<boolean>`
 - `timeout?: number`
@@ -572,7 +577,7 @@ async function runDemo() {
       ],
     })
     .click('#join')
-    .say('Done.', { position: 'subtitle', waitUntilFinished: true });
+    .say('Done.', { position: 'subtitle', waitUntilFinished: true }).finished;
 }
 
 void runDemo();

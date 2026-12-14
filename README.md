@@ -20,7 +20,7 @@ Complete guidelines and API references for the `cursor.js` library. Helps AI age
 
 **Topics covered:**
 
-- Core API Actions (`hover`, `click`, `type`, `move`, `waitForEvent`)
+- Core API Actions (`hover`, `click`, `type`, `move`, `waitFor`, `waitForPress`, `waitForEvent`, `finished`)
 - Flow Control (`do`, `if`, `until`, `wait`, `pause`)
 - Core Plugins (`IndicatorPlugin`, `RipplePlugin`, `SayPlugin`, `SpeechPlugin`, `ThemePlugin`, etc.)
 - Extra plugins (`TrailPlugin`, `SpotlightPlugin`, `WaitForUserPlugin`, `FloatingPlugin`, …)
