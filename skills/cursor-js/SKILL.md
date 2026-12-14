@@ -173,7 +173,7 @@ import {
 - `waitFor(selectorOrElement, { state?, timeout? })`: Waits until an element is `'visible'` (default), `'attached'` or `'hidden'`. Fails after 10 seconds by default. Prefer it to a guessed `wait(ms)` after a click that opens or loads something.
 - `waitForPress(selectorOrElement)`: Shows a control and waits until the person presses it with a mouse, touch or keyboard. The core of a guided tour. It also hears presses of menus and selects that never end in a `click`, waits for a control that appears later, and has no time limit (`next()` skips it). A `say()` bubble fades after a moment, so pass a long `duration` to keep it while the person thinks.
 - `waitForEvent(selectorOrElement, eventName)`: Pauses the queue until the event reaches the target, which may appear later. Do not use it with `'click'` to wait for a person; use `waitForPress()`.
-- `finished`: A promise for the sequence. Write `await cursor.click('#save').finished`. It rejects when a step fails. Never write `await cursor.click('#save')` in new code: waiting for the cursor itself is deprecated in 0.10.4 and goes on at once in 1.0.
+- `finished`: A promise for the sequence. Write `await cursor.click('#save').finished`. It rejects when a step fails. Since 1.0 a cursor is not a promise: `await cursor.click('#save')` without `.finished` goes on at once, so never write it. An `async` function can return a cursor.
 - `do(fn)`: Builds a sub-sequence inline at execution time.
 - `if(condition, fn)`: Conditionally appends actions.
 - `until(condition, fn)`: Repeats a block until the condition becomes true.
@@ -256,6 +256,8 @@ Factory options:
 
 - `colors?.primary?: string`
 - `colors?.outline?: string`
+
+The default is dark with a light outline (neon green before 1.1). To follow the light and dark theme of the app, pass its CSS variables: `{ colors: { primary: 'var(--foreground)', outline: 'var(--background)' } }`. For cursors in the style of macOS, Windows or Figma, import single ones from `@cursor.js/plugins/cursors`; only those end up in the bundle.
 
 ### `SayPlugin`
 
