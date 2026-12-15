@@ -321,7 +321,7 @@ Logs cursor lifecycle and interaction activity to the console. It is mainly usef
 
 Options:
 
-- `level?: 'debug' | 'info' | 'warn' | 'error'`
+- `level?: 'debug' | 'info' | 'warn' | 'error'`: The least important messages to show (works since core 1.4). `'debug'` (default) shows everything, `'info'` what the cursor hovers, clicks and types, `'warn'` clicks on disabled or hidden elements, `'error'` failed steps with the reason. Suggest `'warn'` to find out why a sequence does not do what it should.
 
 ## Extra plugins (`@cursor.js/plugins`)
 
